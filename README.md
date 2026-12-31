@@ -1,5 +1,7 @@
 # 🌍 ardat11 Localization System for Unity 6
 
+[![Tests](https://github.com/ardat11/Unity-Localization/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ardat11/Unity-Localization/actions/workflows/ci.yml)
+
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Unity 6+](https://img.shields.io/badge/Unity-6000.x-blue.svg)](https://unity.com/)
 
@@ -94,3 +96,9 @@ string val = LocalizationManager.Localize("start_game_key");
 ## Tests
 
 With Unity Test Framework installed, add `com.ardat11.localization` to the top-level `testables` array in `Packages/manifest.json`. Run `Ardat11.Localization.Tests` in the Edit Mode tab of Test Runner.
+
+## Continuous integration and releases
+
+Every branch push and pull request runs the Unity-independent NUnit tests on .NET 8 and checks the UPM archive. Run the Unity Test Runner separately for engine and scene behaviour.
+
+Use stable Semantic Versioning. Increment PATCH for compatible fixes, MINOR for compatible features and MAJOR for breaking changes. Commit the new version in `package.json`, then push the matching tag (for example, `v1.2.3`). Only a passing tag build publishes a GitHub Release with generated notes and an installable `.tgz` file. To pin a Git installation, append the published tag as `#v1.2.3` to the package URL.

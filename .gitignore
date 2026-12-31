@@ -76,3 +76,5 @@ crashlytics-build.properties
 
 # Allow Unity Packages
 !*.unitypackage
+
+!/.github/ci/CoreTests.csproj
