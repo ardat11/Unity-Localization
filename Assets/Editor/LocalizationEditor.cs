@@ -73,7 +73,10 @@ namespace ardat11_Localization
                 request = null;
                 if (sheets.Count < urls.Length) return;
 
-                string directory = Path.GetDirectoryName(AssetDatabase.GetAssetPath(settings));
+                string path = AssetDatabase.GetAssetPath(settings);
+                if (!path.StartsWith("Assets/", StringComparison.Ordinal))
+                    throw new InvalidOperationException("Use a writable settings asset under Assets/Resources.");
+                string directory = Path.GetDirectoryName(path);
                 if (Path.GetFileName(directory) != "Resources")
                     throw new InvalidOperationException("Place LocalizationSettings.asset directly under Resources.");
                 SheetSync.Save(directory, settings.saveFileName, settings.languageCodes,

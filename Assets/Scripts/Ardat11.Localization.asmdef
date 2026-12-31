@@ -1,0 +1,8 @@
+{
+  "name": "Ardat11.Localization",
+  "references": [
+    "Ardat11.Localization.Core",
+    "Unity.TextMeshPro",
+    "UnityEngine.UI"
+  ]
+}

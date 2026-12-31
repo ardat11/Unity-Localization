@@ -1,10 +1,6 @@
 using UnityEngine;
 using System.Collections.Generic;
 
-#if UNITY_EDITOR
-using UnityEditor;
-#endif
-
 namespace ardat11_Localization
 {
     [CreateAssetMenu(fileName = "LocalizationSettings", menuName = "Localization/Settings")]
@@ -20,12 +16,5 @@ namespace ardat11_Localization
 
         [Header("Storage")] 
         public string saveFileName = "LocalizationData";
-
-        private void OnValidate()
-        {
-#if UNITY_EDITOR
-            EditorUtility.SetDirty(this);
-#endif
-        }
     }
 }

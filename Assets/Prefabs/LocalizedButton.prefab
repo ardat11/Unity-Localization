@@ -59,7 +59,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d8670d4845bfae14d878e475268c47c8, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::LocalizedText
+  m_EditorClassIdentifier: Ardat11.Localization::ardat11_Localization.LocalizedText
   localizationKey: 
   _tmp: {fileID: 4111236399801635128}
 --- !u!114 &2612222489528792693

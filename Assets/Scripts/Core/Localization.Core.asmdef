@@ -1,1 +1,4 @@
-{"name":"Ardat11.Localization.Core"}
+{
+  "name": "Ardat11.Localization.Core",
+  "noEngineReferences": true
+}

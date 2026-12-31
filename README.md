@@ -7,6 +7,16 @@ A lightweight, asynchronous, and memory-optimized localization system for Unity 
 
 ---
 
+## Install with Unity Package Manager
+
+In Unity 6, open **Window > Package Manager**, choose **Install package from git URL** and enter
+
+```text
+https://github.com/ardat11/Unity-Localization.git
+```
+
+Use one installation per project. Back up custom assets before removing older copies from Assets. If your code uses an assembly definition, reference `Ardat11.Localization`.
+
 ## 🚀 Unity 6 Features
 
 * **Multi-Sheet Support:** Seamlessly merge multiple Google Sheets tabs into one local database.
@@ -33,19 +43,12 @@ A lightweight, asynchronous, and memory-optimized localization system for Unity 
    <img width="350" height="520" alt="image" src="https://github.com/user-attachments/assets/2d569ff9-0cb5-4886-a732-1602f3da187d" />
 
 
-### 2. Unity Configuration (.unitypackage)
+### 2. Unity configuration
 
-1. **Import the Package:** - Download the `ardat11_LocalizationPackage.unitypackage` from the Package folder
-   - Drag and drop the package into your Unity Project or go to `Assets > Import Package > Custom Package`.
-   - Ensure all scripts, prefabs, and the Resources folder are selected.
+1. Import TMP Essential Resources if prompted. Create `Assets/Resources` if needed.
+2. In that folder choose **Create > Localization > Settings**. Keep the name `LocalizationSettings.asset`. If you imported the Settings Menu sample, use its existing asset instead.
+3. Enter the published CSV URLs, language codes and default language. Keep a single settings asset and a single translation file in Resources across the project. Sync writes beside the settings asset, outside the package cache.
 
-2. **Locate & Configure Settings:**
-   - After importing, navigate to `Assets/ardat11_Localization/Resources/`.
-   - Select the `LocalizationSettings.asset` file.
-   - In the Inspector, find the **Google Sheets Configuration** section.
-   - Add your copied CSV URLs to the `Google Sheets Urls` list.
-   - Set Language Codes and Default Language. Use a unique code for each language.
-  
    This is the configured version of the LocalizationSettings for the sample spreadsheet.
 
      <img width="234" height="415" alt="image" src="https://github.com/user-attachments/assets/6bf9b54e-d48c-4988-888e-6a2ec5710aaa" />
@@ -64,7 +67,7 @@ A lightweight, asynchronous, and memory-optimized localization system for Unity 
 ## 📖 Usage
 
 ### UI Setup
-1. Use the LocalizedText/LocalizedButton Prefabs(Recommended) **or** Add the `LocalizedText` component to a desired object and assign Tmp value.
+1. Use the LocalizedText or LocalizedButton prefab in the package’s `Assets/Prefabs` folder **or** Add the `LocalizedText` component to a desired object and assign Tmp value.
 2. Set key value. In the example instance if I set it "key1" the english version written would be "Hello"
 3. The text area will be overwritten and translated into selected language every time the game starts, the language is changed, or the 'Reset Static Manager & Cache' button is pressed.
 
@@ -90,4 +93,4 @@ string val = LocalizationManager.Localize("start_game_key");
 
 ## Tests
 
-Copy the repository Assets into a Unity 6 project with TextMesh Pro and Unity Test Framework. Run Ardat11.Localization.Tests in Edit Mode. The distribution package excludes tests.
+With Unity Test Framework installed, add `com.ardat11.localization` to the top-level `testables` array in `Packages/manifest.json`. Run `Ardat11.Localization.Tests` in the Edit Mode tab of Test Runner.
