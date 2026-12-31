@@ -1,0 +1,6 @@
+{
+    "name": "Ardat11.Localization.Tests",
+    "references": ["Ardat11.Localization.Core", "Ardat11.Localization.Sync"],
+    "includePlatforms": ["Editor"],
+    "optionalUnityReferences": ["TestAssemblies"]
+}

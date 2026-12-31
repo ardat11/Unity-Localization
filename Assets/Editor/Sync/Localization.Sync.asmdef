@@ -1,0 +1,5 @@
+{
+    "name": "Ardat11.Localization.Sync",
+    "references": ["Ardat11.Localization.Core"],
+    "includePlatforms": ["Editor"]
+}

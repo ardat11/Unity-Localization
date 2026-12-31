@@ -1,5 +1,6 @@
-using System.IO;
+using System;
 using System.Collections.Generic;
+using System.IO;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Networking;
@@ -9,124 +10,112 @@ namespace ardat11_Localization
     public class LocalizationEditor : EditorWindow
     {
         private LocalizationSettings settings;
-        private Queue<string> downloadQueue = new Queue<string>();
-        private string combinedContent = "";
-        private int totalToDownload;
-        private int currentDownloadedCount;
+        private readonly List<string> sheets = new List<string>();
+        private string[] urls;
+        private UnityWebRequest request;
 
         [MenuItem("Tools/Localization/Open Sync Window")]
         public static void ShowWindow() => GetWindow<LocalizationEditor>("Localizer Sync");
 
         private void OnGUI()
         {
-            settings = (LocalizationSettings)EditorGUILayout.ObjectField("Settings Asset", settings, typeof(LocalizationSettings), false);
-
-            if (settings == null) {
-                EditorGUILayout.HelpBox("Please drag and drop the LocalizationSettings asset!", MessageType.Info);
-                return;
-            }
-
-            if (GUILayout.Button("Download & Merge All Sheets"))
+            if (urls != null) EditorGUILayout.HelpBox($"Downloading sheet {sheets.Count + 1} of {urls.Length}", MessageType.Info);
+            using (new EditorGUI.DisabledScope(urls != null))
             {
-                StartDownload();
-            }
+                settings = (LocalizationSettings)EditorGUILayout.ObjectField("Settings Asset", settings, typeof(LocalizationSettings), false);
+                if (settings == null)
+                {
+                    EditorGUILayout.HelpBox("Select a LocalizationSettings asset.", MessageType.Info);
+                    return;
+                }
 
-            GUI.color = Color.red; 
-            if (GUILayout.Button("Reset Static Manager & Cache"))
-            {
-                ResetManager();
+                if (GUILayout.Button("Download & Merge All Sheets")) StartDownload();
+                if (GUILayout.Button("Reset Static Manager & Cache")) ResetManager();
             }
-            GUI.color = Color.white;
         }
 
         private void StartDownload()
         {
-            combinedContent = "";
-            downloadQueue = new Queue<string>(settings.googleSheetsUrls);
-            totalToDownload = downloadQueue.Count;
-            currentDownloadedCount = 0;
-            
-            if (totalToDownload == 0) return;
-
-            ProcessNextInQueue();
+            urls = settings.googleSheetsUrls?.ToArray();
+            if (urls == null || urls.Length == 0)
+            {
+                urls = null;
+                Debug.LogError("Configure at least one CSV URL.");
+                return;
+            }
+            EditorApplication.update += UpdateDownload;
+            UpdateDownload();
         }
 
-        private void ProcessNextInQueue()
+        private void UpdateDownload()
         {
-            if (downloadQueue.Count == 0)
+            try
             {
-                EditorUtility.ClearProgressBar();
-                SaveFile(combinedContent);
-                return;
-            }
-
-            // Show progress in Unity
-            float progress = (float)currentDownloadedCount / totalToDownload;
-            EditorUtility.DisplayProgressBar("Localization Sync", $"Downloading sheet {currentDownloadedCount + 1} of {totalToDownload}...", progress);
-
-            string url = downloadQueue.Dequeue();
-            if (string.IsNullOrEmpty(url))
-            {
-                currentDownloadedCount++;
-                ProcessNextInQueue();
-                return;
-            }
-
-            UnityWebRequest www = UnityWebRequest.Get(url);
-            var operation = www.SendWebRequest();
-
-            EditorApplication.CallbackFunction updateCallback = null;
-            updateCallback = () =>
-            {
-                if (operation.isDone)
+                if (request == null)
                 {
-                    EditorApplication.update -= updateCallback;
-                    if (www.result == UnityWebRequest.Result.Success)
-                    {
-                        string content = www.downloadHandler.text;
-                        if (combinedContent != "")
-                        {
-                            int firstLine = content.IndexOf('\n');
-                            if (firstLine != -1) content = content.Substring(firstLine + 1);
-                        }
-                        combinedContent += content + "\n";
-                    }
-                    
-                    currentDownloadedCount++;
-                    ProcessNextInQueue();
+                    int index = sheets.Count;
+                    if (!Uri.TryCreate(urls[index], UriKind.Absolute, out var url)
+                        || (url.Scheme != "https" && url.Scheme != "http"))
+                        throw new FormatException("Invalid CSV URL.");
+
+                    Repaint();
+                    request = UnityWebRequest.Get(url);
+                    request.timeout = 30;
+                    request.SendWebRequest();
                 }
-            };
-            EditorApplication.update += updateCallback;
+
+                if (!request.isDone) return;
+                if (request.result != UnityWebRequest.Result.Success)
+                    throw new IOException($"Download failed (HTTP {request.responseCode}).");
+
+                sheets.Add(request.downloadHandler.text);
+                request.Dispose();
+                request = null;
+                if (sheets.Count < urls.Length) return;
+
+                string directory = Path.GetDirectoryName(AssetDatabase.GetAssetPath(settings));
+                if (Path.GetFileName(directory) != "Resources")
+                    throw new InvalidOperationException("Place LocalizationSettings.asset directly under Resources.");
+                SheetSync.Save(directory, settings.saveFileName, settings.languageCodes,
+                    settings.defaultLanguage, sheets, urls.Length);
+                AssetDatabase.Refresh();
+                ResetManager();
+                Debug.Log($"Localization synced {sheets.Count} sheets.");
+                Cleanup();
+            }
+            catch (Exception e)
+            {
+                string source = sheets.Count < urls.Length ? $" sheet {sheets.Count + 1}" : "";
+                Cleanup();
+                Debug.LogError($"Localization sync failed{source}. {e.Message}");
+            }
         }
 
-        private void SaveFile(string content)
+        private void OnDisable() => Cleanup();
+
+        private void Cleanup()
         {
-            var script = MonoScript.FromScriptableObject(this);
-            string scriptPath = AssetDatabase.GetAssetPath(script);
-            string resourcesPath = Path.Combine(Path.GetDirectoryName(Path.GetDirectoryName(scriptPath)), "Resources");
-
-            if (!Directory.Exists(resourcesPath)) Directory.CreateDirectory(resourcesPath);
-
-            File.WriteAllText(Path.Combine(resourcesPath, settings.saveFileName + ".txt"), content);
-        
-            EditorUtility.SetDirty(settings);
-            AssetDatabase.SaveAssets();
-            AssetDatabase.Refresh();
-
-            ResetManager();
-            Debug.Log($"<color=green>Localization Download Complete!</color> Merged {totalToDownload} sheets.");
+            EditorApplication.update -= UpdateDownload;
+            if (request != null)
+            {
+                if (!request.isDone) request.Abort();
+                request.Dispose();
+                request = null;
+            }
+            sheets.Clear();
+            urls = null;
+            Repaint();
         }
 
         private void ResetManager()
         {
-            if (settings != null)
-            {
-                LocalizationManager.Initialize(settings);
-                foreach (var textElement in FindObjectsOfType<LocalizedText>())
-                {
-                    textElement.Refresh();
-                }
-            }
+            LocalizationManager.Initialize(settings);
+#if UNITY_6000_5_OR_NEWER
+            foreach (var text in FindObjectsByType<LocalizedText>())
+#else
+            foreach (var text in FindObjectsByType<LocalizedText>(FindObjectsSortMode.None))
+#endif
+                text.Refresh();
         }
     }
 }

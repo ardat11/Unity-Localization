@@ -1,16 +1,15 @@
 using System;
 using System.Collections.Generic;
-using System.Text.RegularExpressions;
 using UnityEngine;
 
 namespace ardat11_Localization
 {
     public static class LocalizationManager
     {
-        private static Dictionary<string, string[]> _database = new Dictionary<string, string[]>();
-        private static Dictionary<string, int> _languageIndices = new Dictionary<string, int>();
-        private static string _currentLanguage;
-        private static LocalizationSettings _settings;
+        private static TranslationTable table;
+        private static List<string> languages = new List<string>();
+        private static string currentLanguage = "";
+        private static bool initialized;
 
         public static event Action OnLanguageChanged;
 
@@ -18,103 +17,60 @@ namespace ardat11_Localization
         {
             get
             {
-                if (string.IsNullOrEmpty(_currentLanguage)) 
-                {
-                    CheckAndInitialize();
-                }
-                
-                return string.IsNullOrEmpty(_currentLanguage) ? "" : _currentLanguage;
+                EnsureInitialized();
+                return currentLanguage;
             }
             set
             {
-                _currentLanguage = value;
+                EnsureInitialized();
+                if (currentLanguage == value) return;
+                currentLanguage = value ?? "";
                 OnLanguageChanged?.Invoke();
             }
         }
 
         public static string Localize(string key)
         {
-            CheckAndInitialize();
-
-            string lang = CurrentLanguage;
-            if (string.IsNullOrEmpty(lang)) return $"MISSING_{key}";
-
-            if (_database.TryGetValue(key, out var translations))
-            {
-                if (_languageIndices.TryGetValue(lang, out int index))
-                {
-                    return index < translations.Length ? translations[index] : "NULL";
-                }
-            }
-            return $"MISSING_{key}";
+            EnsureInitialized();
+            return table?.Localize(key, currentLanguage) ?? $"MISSING_{key}";
         }
 
         public static List<string> GetAvailableLanguages()
         {
-            CheckAndInitialize();
-            return _settings != null ? new List<string>(_settings.languageCodes) : new List<string>();
+            EnsureInitialized();
+            return new List<string>(languages);
         }
 
-        private static void CheckAndInitialize()
+        private static void EnsureInitialized()
         {
-            if (_database.Count == 0 || _settings == null)
-            {
-                _settings = Resources.Load<LocalizationSettings>("LocalizationSettings");
-                if (_settings != null)
-                {
-                    Initialize(_settings);
-                    
-                    if (string.IsNullOrEmpty(_currentLanguage)) 
-                        _currentLanguage = _settings.defaultLanguage;
-                }
-            }
+            if (!initialized) Initialize(Resources.Load<LocalizationSettings>("LocalizationSettings"));
         }
 
         public static void Initialize(LocalizationSettings settings)
         {
-            _settings = settings;
-            _database.Clear();
-            _languageIndices.Clear();
-
-            if (_settings.languageCodes != null)
+            initialized = true;
+            if (settings == null)
             {
-                for (int i = 0; i < _settings.languageCodes.Count; i++)
-                {
-                    _languageIndices[_settings.languageCodes[i]] = i;
-                }
+                Debug.LogError("LocalizationSettings.asset is missing from Resources.");
+                return;
             }
 
-            TextAsset asset = Resources.Load<TextAsset>(settings.saveFileName);
-            if (asset != null)
+            var asset = Resources.Load<TextAsset>(settings.saveFileName);
+            if (asset == null)
             {
-                Parse(asset.text);
-                Debug.Log($"<color=cyan>Localization Initialized:</color> {_database.Count} keys loaded.");
+                Debug.LogError($"Missing Resources/{settings.saveFileName}.txt. Sync localization sheets first.");
+                return;
             }
-        }
-
-        private static void Parse(string rawText)
-        {
-            string[] lines = rawText.Split(new[] { "\r\n", "\r", "\n" }, StringSplitOptions.RemoveEmptyEntries);
-            if (lines.Length <= 1) return;
-
-            Regex csvParser = new Regex(",(?=(?:[^\"]*\"[^\"]*\")*[^\"]*$)");
-
-            for (int i = 1; i < lines.Length; i++)
+            try
             {
-                string[] cols = csvParser.Split(lines[i]);
-                if (cols.Length < 2) continue;
-
-                string key = cols[0].Trim().Trim('"');
-                string[] translations = new string[_settings.languageCodes.Count];
-
-                for (int j = 0; j < _settings.languageCodes.Count; j++)
-                {
-                    if (j + 1 < cols.Length)
-                    {
-                        translations[j] = cols[j + 1].Trim().Trim('"').Replace("\"\"", "\"");
-                    }
-                }
-                _database[key] = translations;
+                var next = new TranslationTable(settings.languageCodes, settings.defaultLanguage, new[] { asset.text });
+                table = next;
+                languages = settings.languageCodes.ConvertAll(code => code.Trim());
+                if (!languages.Contains(currentLanguage)) currentLanguage = settings.defaultLanguage;
+            }
+            catch (FormatException e)
+            {
+                Debug.LogError($"Localization data rejected. {e.Message}");
             }
         }
     }

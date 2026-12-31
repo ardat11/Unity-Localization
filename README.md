@@ -12,7 +12,7 @@ A lightweight, asynchronous, and memory-optimized localization system for Unity 
 * **Multi-Sheet Support:** Seamlessly merge multiple Google Sheets tabs into one local database.
 * **Async Synchronization:** Non-blocking download process using Editor update callbacks.
 * **Memory Efficient:** High-performance `Dictionary<string, string[]>` architecture for low RAM overhead.
-* **Regex-Safe Parsing:** Supports cells containing commas and quotes without breaking the CSV structure.
+* **CSV Parsing:** Supports cells containing commas, escaped quotes and line breaks without breaking the CSV structure.
 
 ---
 
@@ -35,7 +35,7 @@ A lightweight, asynchronous, and memory-optimized localization system for Unity 
 
 ### 2. Unity Configuration (.unitypackage)
 
-1. **Import the Package:** - Download the `ardat11_Localization.unitypackage` from the Package folder
+1. **Import the Package:** - Download the `ardat11_LocalizationPackage.unitypackage` from the Package folder
    - Drag and drop the package into your Unity Project or go to `Assets > Import Package > Custom Package`.
    - Ensure all scripts, prefabs, and the Resources folder are selected.
 
@@ -44,7 +44,7 @@ A lightweight, asynchronous, and memory-optimized localization system for Unity 
    - Select the `LocalizationSettings.asset` file.
    - In the Inspector, find the **Google Sheets Configuration** section.
    - Add your copied CSV URLs to the `Google Sheets Urls` list.
-   - Define your `Language Codes` (e.g., en, tr, de) to match your sheet columns. They don't necessarily need to be the same. We will be using these language codes in the script to handle language switching.
+   - Set Language Codes and Default Language. Use a unique code for each language.
   
    This is the configured version of the LocalizationSettings for the sample spreadsheet.
 
@@ -53,9 +53,9 @@ A lightweight, asynchronous, and memory-optimized localization system for Unity 
 
 ### 3. Syncing Data
 
-1. Go to **Tools > Localization > Sync Window**.
-2. Select LocalizationSettings and click **Download & Merge Sheets**.
-3. If you make changes on the sheet after downloading it you need to re-download it and also click **Reset Static Manager & Cache**.
+1. Go to **Tools > Localization > Open Sync Window**.
+2. Select LocalizationSettings and click **Download & Merge All Sheets**.
+3. Sync again after editing a sheet. Successful syncs refresh the cache and active labels.
 
     <img width="238" height="454" alt="image" src="https://github.com/user-attachments/assets/c6028d2b-d1be-4c58-8067-fae9d3bddd0a" />
 
@@ -79,3 +79,15 @@ LocalizationManager.CurrentLanguage = "tr";
 
 // Retrieves a translation manually. Use this for dynamic content, such as item listings or hover tooltips.
 string val = LocalizationManager.Localize("start_game_key");
+```
+
+## Sheet rules
+
+- Start with Key followed by one column per language. Prefer code headers such as Key,en,tr. The order may vary between tabs.
+- For legacy display names such as English and Turkish, put the first tab in the configured language order. Use the same names on later tabs.
+- Keep keys unique across tabs. Failed downloads, empty sheets, invalid headers and malformed CSV leave the previous file intact.
+- Missing or blank translations use the default language. If that also fails, the result is MISSING_ followed by the key.
+
+## Tests
+
+Copy the repository Assets into a Unity 6 project with TextMesh Pro and Unity Test Framework. Run Ardat11.Localization.Tests in Edit Mode. The distribution package excludes tests.
