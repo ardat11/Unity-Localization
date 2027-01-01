@@ -90,4 +90,14 @@ public class TranslationTests
             if (Directory.Exists(dir)) Directory.Delete(dir);
         }
     }
+
+    [Test]
+    public void LanguageCodesIgnoreSurroundingWhitespaceAndCase()
+    {
+        var table = new TranslationTable(Codes, " TR ", new[] { Valid });
+        Assert.AreEqual("tr", table.ResolveLanguage("unknown"));
+        Assert.AreEqual("en", table.ResolveLanguage(" EN "));
+        Assert.AreEqual("Oyna", table.Localize("play", null));
+        Assert.AreEqual("Play", table.Localize("play", " EN "));
+    }
 }

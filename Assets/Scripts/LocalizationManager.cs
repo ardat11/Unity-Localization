@@ -23,8 +23,9 @@ namespace ardat11_Localization
             set
             {
                 EnsureInitialized();
-                if (currentLanguage == value) return;
-                currentLanguage = value ?? "";
+                string next = table?.ResolveLanguage(value) ?? value?.Trim() ?? "";
+                if (currentLanguage == next) return;
+                currentLanguage = next;
                 OnLanguageChanged?.Invoke();
             }
         }
@@ -66,7 +67,7 @@ namespace ardat11_Localization
                 var next = new TranslationTable(settings.languageCodes, settings.defaultLanguage, new[] { asset.text });
                 table = next;
                 languages = settings.languageCodes.ConvertAll(code => code.Trim());
-                if (!languages.Contains(currentLanguage)) currentLanguage = settings.defaultLanguage;
+                currentLanguage = next.ResolveLanguage(currentLanguage);
             }
             catch (FormatException e)
             {

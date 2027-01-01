@@ -23,7 +23,7 @@ namespace ardat11_Localization
                 codes[i] = code;
                 columns.Add(code, i);
             }
-            if (!columns.TryGetValue(defaultLanguage ?? "", out fallback))
+            if (!columns.TryGetValue(defaultLanguage?.Trim() ?? "", out fallback))
                 throw new FormatException("Default language is missing from language codes.");
 
             int number = 0;
@@ -77,12 +77,17 @@ namespace ardat11_Localization
             return map;
         }
 
+        private int ResolveColumn(string language) =>
+            language != null && columns.TryGetValue(language.Trim(), out int index) ? index : fallback;
+
+        public string ResolveLanguage(string language) => codes[ResolveColumn(language)];
+
         public string Localize(string key, string language)
         {
             if (key != null && entries.TryGetValue(key, out var values))
             {
-                if (language != null && columns.TryGetValue(language, out int index)
-                    && !string.IsNullOrWhiteSpace(values[index])) return values[index];
+                int index = ResolveColumn(language);
+                if (!string.IsNullOrWhiteSpace(values[index])) return values[index];
                 if (!string.IsNullOrWhiteSpace(values[fallback])) return values[fallback];
             }
             return $"MISSING_{key}";
