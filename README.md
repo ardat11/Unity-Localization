@@ -14,7 +14,7 @@ A lightweight, asynchronous, and memory-optimized localization system for Unity 
 In Unity 6, open **Window > Package Manager**, choose **Install package from git URL** and enter
 
 ```text
-https://github.com/ardat11/Unity-Localization.git
+https://github.com/ardat11/Unity-Localization.git#v1.0.1
 ```
 
 Use one installation per project. Back up custom assets before removing older copies from Assets. If your code uses an assembly definition, reference `Ardat11.Localization`.

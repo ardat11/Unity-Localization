@@ -1,6 +1,6 @@
 {
   "name": "com.ardat11.localization",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "displayName": "Arda Localization",
   "description": "Sync Google Sheets CSV translations in the Unity Editor and localize TextMesh Pro labels at runtime.",
   "unity": "6000.0",
